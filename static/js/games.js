@@ -1,6 +1,33 @@
 /**
- * Chess Analyzer - Games & PGN Upload Module
+ * Chess Analyzer - Games & PGN Upload Module (Decoupled Frontend)
  */
+
+// Ensure getApiUrl is always available
+if (typeof getApiUrl === 'undefined') {
+  window.getApiUrl = function(endpoint) {
+    if (typeof ChessConfig !== 'undefined' && typeof ChessConfig.getApiUrl === 'function') {
+      return ChessConfig.getApiUrl(endpoint);
+    }
+    const local = localStorage.getItem('API_BASE_URL');
+    const base = local ? local.trim().replace(/\/+$/, '') : '';
+    const clean = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+    return base ? `${base}${clean}` : clean;
+  };
+}
+
+// Navigation helper that works seamlessly across Flask (clean URLs) and Netlify/static (.html)
+function safeNavigate(page) {
+  if (typeof ChessConfig !== 'undefined' && typeof ChessConfig.navigateTo === 'function') {
+    ChessConfig.navigateTo(page);
+  } else {
+    const isHtml = window.location.pathname.endsWith('.html') || window.location.protocol === 'file:';
+    if (isHtml) {
+      window.location.href = page.endsWith('.html') ? page : `${page}.html`;
+    } else {
+      window.location.href = page === 'index' ? '/' : `/${page.replace(/\.html$/, '')}`;
+    }
+  }
+}
 
 let selectedFile = null;
 
@@ -49,7 +76,7 @@ function processSelectedFile(file) {
   const dropText = document.getElementById('dropzoneText');
   const uploadBtn = document.getElementById('btnUploadPGN');
   
-  if (dropText) dropText.innerHTML = `Selected: <strong>${file.name}</strong> (${(file.size / 1024).toFixed(1)} KB)`;
+  if (dropText) dropText.innerHTML = `Selected: <strong>${escapeHtml(file.name)}</strong> (${(file.size / 1024).toFixed(1)} KB)`;
   if (uploadBtn) uploadBtn.disabled = false;
   ChessUtils.hideAlert('homeAlert');
 }
@@ -69,21 +96,26 @@ async function handleChesscomSubmit(event) {
   btnText.textContent = 'Fetching Matches...';
 
   try {
-    const response = await fetch(`/api/chesscom/${encodeURIComponent(username)}/games`);
+    const url = getApiUrl(`/api/chesscom/${encodeURIComponent(username)}/games`);
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: { 'Accept': 'application/json' },
+      mode: 'cors'
+    });
     const data = await response.json();
 
     if (!response.ok || !data.success) {
       throw new Error(data.error || 'Failed to fetch games from Chess.com.');
     }
 
-    // Cache results in sessionStorage and redirect to games selection
+    // Cache results in sessionStorage and redirect to games selection view
     sessionStorage.setItem('chess_games_data', JSON.stringify({
       source: 'chesscom',
       player: data.player,
       games: data.games
     }));
 
-    window.location.href = '/games';
+    safeNavigate('games');
 
   } catch (err) {
     ChessUtils.showAlert('homeAlert', 'homeAlertText', err.message);
@@ -108,9 +140,11 @@ async function handlePGNUpload() {
   formData.append('file', selectedFile);
 
   try {
-    const response = await fetch('/api/pgn/upload', {
+    const url = getApiUrl('/api/pgn/upload');
+    const response = await fetch(url, {
       method: 'POST',
-      body: formData
+      body: formData,
+      mode: 'cors'
     });
     const data = await response.json();
 
@@ -123,7 +157,7 @@ async function handlePGNUpload() {
       const singleGame = data.games[0];
       sessionStorage.setItem('selected_game_pgn', singleGame.pgn);
       sessionStorage.setItem('selected_game_meta', JSON.stringify(singleGame));
-      window.location.href = '/analysis';
+      safeNavigate('analysis');
     } else {
       // Multi-game selection screen
       sessionStorage.setItem('chess_games_data', JSON.stringify({
@@ -131,7 +165,7 @@ async function handlePGNUpload() {
         player: { username: selectedFile.name, name: `${data.games_count} Games Archive` },
         games: data.games
       }));
-      window.location.href = '/games';
+      safeNavigate('games');
     }
 
   } catch (err) {
@@ -142,7 +176,7 @@ async function handlePGNUpload() {
   }
 }
 
-// Render Games Grid in /games View
+// Render Games Grid in games view
 function loadGamesView() {
   const grid = document.getElementById('gamesGrid');
   const empty = document.getElementById('gamesEmpty');
@@ -175,6 +209,7 @@ function loadGamesView() {
     return;
   }
 
+  if (empty) empty.style.display = 'none';
   grid.innerHTML = '';
   games.forEach((game, idx) => {
     const card = document.createElement('div');
@@ -239,11 +274,24 @@ function selectGameForAnalysis(index) {
 
   sessionStorage.setItem('selected_game_pgn', selected.pgn);
   sessionStorage.setItem('selected_game_meta', JSON.stringify(selected));
-  window.location.href = '/analysis';
+  safeNavigate('analysis');
 }
 
 function escapeHtml(text) {
   const div = document.createElement('div');
-  div.textContent = text;
+  div.textContent = text || '';
   return div.innerHTML;
+}
+
+// Auto-initialize games view safely whether DOMContentLoaded has already fired or not
+function autoInitGamesView() {
+  if (document.getElementById('gamesGrid')) {
+    loadGamesView();
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', autoInitGamesView);
+} else {
+  autoInitGamesView();
 }

@@ -33,14 +33,57 @@ const ChessUtils = {
   }
 };
 
-// Check backend connectivity on page load
+// Check backend connectivity and mobile navigation on page load
 document.addEventListener('DOMContentLoaded', () => {
   initBackendStatusCheck();
+  initMobileNavigation();
 });
+
+// Mobile Navigation Toggle
+function initMobileNavigation() {
+  const toggleBtn = document.getElementById('navToggle');
+  const navLinks = document.getElementById('navLinks');
+  if (!toggleBtn || !navLinks) return;
+
+  function toggleMenu(open) {
+    const shouldOpen = (open !== undefined) ? open : !navLinks.classList.contains('nav-open');
+    navLinks.classList.toggle('nav-open', shouldOpen);
+    toggleBtn.classList.toggle('active', shouldOpen);
+    toggleBtn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+  }
+
+  toggleBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleMenu();
+  });
+
+  // Close when clicking any nav link
+  navLinks.querySelectorAll('.nav-link').forEach(link => {
+    link.addEventListener('click', () => toggleMenu(false));
+  });
+
+  // Close when clicking outside of the menu
+  document.addEventListener('click', (e) => {
+    if (navLinks.classList.contains('nav-open') && !navLinks.contains(e.target) && !toggleBtn.contains(e.target)) {
+      toggleMenu(false);
+    }
+  });
+
+  // Close on Escape key
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && navLinks.classList.contains('nav-open')) {
+      toggleMenu(false);
+    }
+  });
+}
 
 async function initBackendStatusCheck() {
   const badge = document.getElementById('backendStatusBadge');
   if (!badge) return;
+
+  if (typeof ChessConfig === 'undefined' || typeof ChessConfig.testConnection !== 'function') {
+    return;
+  }
 
   const result = await ChessConfig.testConnection();
   if (result.ok) {

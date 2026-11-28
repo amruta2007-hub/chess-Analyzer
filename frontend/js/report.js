@@ -2,9 +2,17 @@
  * Chess Analyzer - Game Report & Chart Visualization Module (Decoupled Frontend)
  */
 
-document.addEventListener('DOMContentLoaded', () => {
-  renderReportView();
-});
+function autoInitReport() {
+  if (document.getElementById('overallAccuracyWhite') || document.querySelector('.report-container')) {
+    renderReportView();
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', autoInitReport);
+} else {
+  autoInitReport();
+}
 
 let evalChartInstance = null;
 
@@ -19,7 +27,7 @@ function renderReportView() {
           <p style="color: var(--text-muted); margin: 0.75rem 0 1.5rem;">
             Please select and analyze a game first to view the complete performance report.
           </p>
-          <a href="analysis.html" class="btn btn-primary">Go to Analysis Workspace</a>
+          <a href="#" onclick="ChessConfig.navigateTo('analysis'); return false;" class="btn btn-primary">Go to Analysis Workspace</a>
         </div>
       `;
     }

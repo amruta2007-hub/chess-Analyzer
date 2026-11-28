@@ -53,6 +53,48 @@ const ChessConfig = {
   },
 
   /**
+   * Resolve page navigation URLs dynamically based on environment (Flask clean URLs vs static .html)
+   */
+  getPageUrl: function(page) {
+    const isStaticHtml = typeof window !== 'undefined' && (
+      window.location.pathname.endsWith('.html') ||
+      window.location.protocol === 'file:'
+    );
+    if (isStaticHtml) {
+      if (page === 'index' || page === '/') return 'index.html';
+      return page.endsWith('.html') ? page : `${page}.html`;
+    }
+    // Clean URL routing for Flask and standard web servers
+    if (page === 'index' || page === 'index.html' || page === '/') return '/';
+    const clean = page.replace(/\.html$/, '').replace(/^\//, '');
+    return `/${clean}`;
+  },
+
+  /**
+   * Navigate to target page using correct routing for the current environment
+   */
+  navigateTo: function(page) {
+    window.location.href = this.getPageUrl(page);
+  },
+
+  /**
+   * Resolve chess piece image paths dynamically based on deployment environment (Flask vs Netlify vs static)
+   */
+  getPieceTheme: function(piece) {
+    // Check if we are running in Flask (assets loaded via /static/)
+    const isFlask = (typeof document !== 'undefined') && Array.from(document.querySelectorAll('script[src], link[href]')).some(el => {
+      const src = el.src || el.href || '';
+      return src.includes('/static/');
+    });
+
+    if (isFlask) {
+      return `/static/img/chesspieces/wikipedia/${piece}.png`;
+    }
+    // Netlify or root static
+    return `img/chesspieces/wikipedia/${piece}.png`;
+  },
+
+  /**
    * Test backend API connectivity and retrieve Stockfish health status.
    */
   testConnection: async function() {
@@ -76,7 +118,28 @@ const ChessConfig = {
   }
 };
 
-// Global shorthand for convenience
+// Global shorthands for convenience across all pages and execution contexts
 function getApiUrl(endpoint) {
   return ChessConfig.getApiUrl(endpoint);
+}
+
+function navigateTo(page) {
+  ChessConfig.navigateTo(page);
+}
+
+function getPageUrl(page) {
+  return ChessConfig.getPageUrl(page);
+}
+
+if (typeof window !== 'undefined') {
+  window.ChessConfig = ChessConfig;
+  window.getApiUrl = getApiUrl;
+  window.navigateTo = navigateTo;
+  window.getPageUrl = getPageUrl;
+}
+if (typeof globalThis !== 'undefined') {
+  globalThis.ChessConfig = ChessConfig;
+  globalThis.getApiUrl = getApiUrl;
+  globalThis.navigateTo = navigateTo;
+  globalThis.getPageUrl = getPageUrl;
 }

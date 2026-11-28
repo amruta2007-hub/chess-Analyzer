@@ -30,7 +30,14 @@
         <div class="brand-text">Chess<span>Analyzer</span></div>
       </a>
 
-      <ul class="nav-links">
+      <!-- Mobile Hamburger Toggle Button -->
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation menu" aria-expanded="false">
+        <span class="hamburger-bar"></span>
+        <span class="hamburger-bar"></span>
+        <span class="hamburger-bar"></span>
+      </button>
+
+      <ul class="nav-links" id="navLinks">
         <li><a href="index.html" class="nav-link">Home</a></li>
         <li><a href="analysis.html" class="nav-link">Analyze</a></li>
         <li><a href="games.html" class="nav-link active">My Games</a></li>
@@ -154,9 +161,11 @@
   <script src="js/main.js"></script>
   <script src="js/games.js"></script>
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', loadGamesView);
+    } else {
       loadGamesView();
-    });
+    }
   </script>
 </body>
 </html>

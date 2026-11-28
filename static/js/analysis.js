@@ -1,6 +1,19 @@
 /**
- * Chess Analyzer - Interactive Analysis Workspace Module
+ * Chess Analyzer - Interactive Analysis Workspace Module (Decoupled Frontend)
  */
+
+// Ensure getApiUrl is always available even if config.js loading was delayed
+if (typeof getApiUrl === 'undefined') {
+  window.getApiUrl = function(endpoint) {
+    if (typeof ChessConfig !== 'undefined' && typeof ChessConfig.getApiUrl === 'function') {
+      return ChessConfig.getApiUrl(endpoint);
+    }
+    const local = localStorage.getItem('API_BASE_URL');
+    const base = local ? local.trim().replace(/\/+$/, '') : '';
+    const clean = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+    return base ? `${base}${clean}` : clean;
+  };
+}
 
 let board = null;
 let game = null;
@@ -20,9 +33,17 @@ const DEFAULT_DEMO_PGN = `[Event "Opera Game"]
 
 1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0`;
 
-document.addEventListener('DOMContentLoaded', () => {
-  initWorkspace();
-});
+function autoInitAnalysis() {
+  if (document.getElementById('chessBoard')) {
+    initWorkspace();
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', autoInitAnalysis);
+} else {
+  autoInitAnalysis();
+}
 
 function initWorkspace() {
   game = new Chess();
@@ -48,16 +69,58 @@ function initWorkspace() {
   // Extract all mainline moves with their FEN positions
   extractMainlineMoves();
 
-  // Initialize Chessboard.js
+  // Initialize Chessboard.js with dynamic piece theme resolver
   const boardConfig = {
     draggable: false,
     position: 'start',
     orientation: 'white',
-    pieceTheme: '/static/img/chesspieces/wikipedia/{piece}.png'
+    pieceTheme: function(piece) {
+      if (typeof ChessConfig !== 'undefined' && typeof ChessConfig.getPieceTheme === 'function') {
+        return ChessConfig.getPieceTheme(piece);
+      }
+      const isFlask = Array.from(document.querySelectorAll('script[src], link[href]')).some(el => {
+        const url = el.src || el.href || '';
+        return url.includes('/static/');
+      });
+      return isFlask ? `/static/img/chesspieces/wikipedia/${piece}.png` : `img/chesspieces/wikipedia/${piece}.png`;
+    }
   };
 
+  // Global listener for automatic fallback on any broken image
+  document.addEventListener('error', function(e) {
+    if (e.target && e.target.tagName === 'IMG' && e.target.classList.contains('piece-417db')) {
+      const img = e.target;
+      if (!img.dataset.fallbackRetried) {
+        img.dataset.fallbackRetried = '1';
+        const currentSrc = img.getAttribute('src') || '';
+        if (currentSrc.includes('/static/')) {
+          img.src = currentSrc.replace('/static/', '');
+        } else if (!currentSrc.includes('//')) {
+          img.src = '/static/' + currentSrc.replace(/^\/+/, '');
+        }
+      }
+    }
+  }, true);
+
   board = Chessboard('chessBoard', boardConfig);
-  $(window).resize(board.resize);
+
+  // Responsive resize handler with debouncing for smooth resizing and orientation changes
+  let resizeTimer = null;
+  const triggerBoardResize = () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (board && typeof board.resize === 'function') {
+        board.resize();
+      }
+    }, 80);
+  };
+
+  $(window).on('resize orientationchange', triggerBoardResize);
+  requestAnimationFrame(() => {
+    if (board && typeof board.resize === 'function') {
+      board.resize();
+    }
+  });
 
   // Bind controls
   document.getElementById('btnFirstMove').addEventListener('click', () => goToMove(-1));
@@ -70,10 +133,24 @@ function initWorkspace() {
   // Bind keyboard navigation
   document.addEventListener('keydown', handleKeyNavigation);
 
+  // Bind report button navigation
+  const btnReportNav = document.getElementById('btnViewReport');
+  if (btnReportNav) {
+    btnReportNav.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (typeof ChessConfig !== 'undefined' && typeof ChessConfig.navigateTo === 'function') {
+        ChessConfig.navigateTo('report');
+      } else {
+        const isHtml = window.location.pathname.endsWith('.html') || window.location.protocol === 'file:';
+        window.location.href = isHtml ? 'report.html' : '/report';
+      }
+    });
+  }
+
   // Populate initial move history list
   renderMoveList();
 
-  // Start Stockfish Analysis
+  // Start Stockfish Analysis via backend API
   startEngineAnalysis(pgnText);
 }
 
@@ -266,7 +343,6 @@ function updateEvalBar(scoreCp, displayEval) {
     whitePct = displayEval.startsWith('-') ? 2 : 98;
   } else {
     const cp = Math.max(-800, Math.min(800, scoreCp));
-    // Logistic scaling for smooth bar movement
     whitePct = 50 + (cp / 800) * 45;
     whitePct = Math.max(4, Math.min(96, whitePct));
   }
@@ -274,7 +350,6 @@ function updateEvalBar(scoreCp, displayEval) {
   let blackPct = 100 - whitePct;
 
   if (boardOrientation === 'black') {
-    // Invert if board is flipped
     whiteBar.style.height = `${blackPct}%`;
     blackBar.style.height = `${whitePct}%`;
   } else {
@@ -286,7 +361,6 @@ function updateEvalBar(scoreCp, displayEval) {
 function flipBoard() {
   boardOrientation = (boardOrientation === 'white') ? 'black' : 'white';
   board.orientation(boardOrientation);
-  // Re-trigger eval bar with current position
   if (currentMoveIndex === -1) {
     updateEvalBar(0, "0.0");
   } else if (movesData[currentMoveIndex]) {
@@ -311,7 +385,7 @@ function toggleAutoPlay() {
       if (currentMoveIndex < movesData.length - 1) {
         goToMove(currentMoveIndex + 1);
       } else {
-        toggleAutoPlay(); // Stop when end is reached
+        toggleAutoPlay();
       }
     }, 1200);
   }
@@ -349,16 +423,21 @@ async function startEngineAnalysis(pgnText) {
   const btnReport = document.getElementById('btnViewReport');
 
   try {
-    const response = await fetch('/api/analyze', {
+    const url = getApiUrl('/api/analyze');
+    const response = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pgn: pgnText, depth: 12 })
+      headers: { 
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({ pgn: pgnText, depth: 12 }),
+      mode: 'cors'
     });
     const data = await response.json();
 
     if (!response.ok || !data.success) {
       if (data.stockfish_missing) {
-        if (statusNote) statusNote.innerHTML = '<span style="color: #fbbf24;">⚠️ Stockfish binary missing. See setup guide.</span>';
+        if (statusNote) statusNote.innerHTML = '<span style="color: #fbbf24;">⚠️ Stockfish binary missing on backend. See setup guide.</span>';
       }
       throw new Error(data.error || 'Failed to start engine analysis.');
     }
@@ -369,7 +448,12 @@ async function startEngineAnalysis(pgnText) {
     // Poll for completion
     const pollInterval = setInterval(async () => {
       try {
-        const pollResp = await fetch(`/api/analyze/result/${analysisId}`);
+        const pollUrl = getApiUrl(`/api/analyze/result/${analysisId}`);
+        const pollResp = await fetch(pollUrl, {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' },
+          mode: 'cors'
+        });
         const pollData = await pollResp.json();
 
         if (pollData.success) {
@@ -401,7 +485,12 @@ async function startEngineAnalysis(pgnText) {
             renderMoveList();
 
             if (statusNote) statusNote.innerHTML = '<span style="color: var(--primary);">✓ Analysis Completed!</span>';
-            if (btnReport) btnReport.style.display = 'inline-flex';
+            if (btnReport) {
+              btnReport.style.display = 'inline-flex';
+              if (typeof ChessConfig !== 'undefined' && typeof ChessConfig.getPageUrl === 'function') {
+                btnReport.href = ChessConfig.getPageUrl('report');
+              }
+            }
 
             // Refresh current move view
             if (currentMoveIndex >= 0) {

@@ -38,8 +38,10 @@ def create_app():
             "stockfish": stockfish_info
         }), 200
 
-    # Frontend Page Routes (Serves Jinja templates if rendered directly, or JSON for API clients)
+    # Frontend Page Routes (Supports clean URLs, .html extensions, and API fallbacks)
     @app.route("/")
+    @app.route("/index")
+    @app.route("/index.html")
     def index():
         stockfish_info = StockfishService().get_engine_status()
         # If client accepts JSON or requests via API client, return health JSON
@@ -59,6 +61,7 @@ def create_app():
             }), 200
 
     @app.route("/games")
+    @app.route("/games.html")
     def games():
         try:
             return render_template("games.html")
@@ -66,6 +69,7 @@ def create_app():
             return jsonify({"status": "ok", "route": "games"}), 200
 
     @app.route("/analysis")
+    @app.route("/analysis.html")
     def analysis():
         stockfish_info = StockfishService().get_engine_status()
         try:
@@ -74,6 +78,7 @@ def create_app():
             return jsonify({"status": "ok", "route": "analysis", "stockfish": stockfish_info}), 200
 
     @app.route("/report")
+    @app.route("/report.html")
     def report():
         try:
             return render_template("report.html")
@@ -81,17 +86,45 @@ def create_app():
             return jsonify({"status": "ok", "route": "report"}), 200
 
     @app.route("/about")
+    @app.route("/about.html")
     def about():
         try:
             return render_template("about.html")
         except Exception:
             return jsonify({"status": "ok", "route": "about"}), 200
 
+    # Static asset fallback routes (supports /img/..., /vendor/..., /css/..., /js/..., /frontend/...)
+    @app.route("/img/<path:filename>")
+    def serve_img(filename):
+        return send_from_directory(os.path.join(app.static_folder, "img"), filename)
+
+    @app.route("/vendor/<path:filename>")
+    def serve_vendor(filename):
+        return send_from_directory(os.path.join(app.static_folder, "vendor"), filename)
+
+    @app.route("/css/<path:filename>")
+    def serve_css(filename):
+        return send_from_directory(os.path.join(app.static_folder, "css"), filename)
+
+    @app.route("/js/<path:filename>")
+    def serve_js(filename):
+        return send_from_directory(os.path.join(app.static_folder, "js"), filename)
+
+    @app.route("/frontend/<path:filename>")
+    def serve_frontend_dir(filename):
+        return send_from_directory("frontend", filename)
+
     # Error Handlers
     @app.errorhandler(404)
     def not_found(e):
         if request.path.startswith("/api/"):
             return jsonify({"success": False, "error": "API route not found"}), 404
+        req_page = request.path.strip("/")
+        if req_page.endswith(".html"):
+            tmpl = req_page
+            if tmpl in ("games.html", "analysis.html", "report.html", "about.html", "index.html"):
+                stockfish_info = StockfishService().get_engine_status()
+                return render_template(tmpl, stockfish_info=stockfish_info), 200
         try:
             return render_template("base.html", error_message="Page Not Found (404)"), 404
         except Exception:
@@ -111,4 +144,5 @@ app = create_app()
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
-    app.run(host="0.0.0.0", port=port, debug=False)
+    debug_mode = os.environ.get("FLASK_DEBUG", "True").lower() in ("true", "1", "t")
+    app.run(host="0.0.0.0", port=port, debug=debug_mode)

@@ -115,6 +115,55 @@ body {
   color: var(--primary);
 }
 
+/* Mobile Navigation Hamburger Button */
+.nav-toggle {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  color: var(--text-main);
+  transition: var(--transition);
+  z-index: 1002;
+}
+
+.nav-toggle:hover,
+.nav-toggle:focus-visible {
+  background-color: var(--bg-card-hover);
+  border-color: var(--primary);
+  outline: none;
+}
+
+.hamburger-bar {
+  display: block;
+  width: 22px;
+  height: 2px;
+  background-color: currentColor;
+  border-radius: 2px;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+  transform-origin: center;
+}
+
+.nav-toggle.active .hamburger-bar:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+
+.nav-toggle.active .hamburger-bar:nth-child(2) {
+  opacity: 0;
+  transform: scaleX(0);
+}
+
+.nav-toggle.active .hamburger-bar:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+
 .nav-links {
   display: flex;
   align-items: center;
@@ -284,7 +333,7 @@ body {
 /* Options Grid */
 .options-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 2rem;
   max-width: 960px;
   margin: 0 auto;
@@ -455,7 +504,7 @@ body {
 
 .games-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 1.25rem;
 }
 
@@ -1021,5 +1070,385 @@ footer a {
 @keyframes modalFadeIn {
   from { opacity: 0; transform: scale(0.96); }
   to { opacity: 1; transform: scale(1); }
+}
+
+/* ==========================================================================
+   COMPREHENSIVE RESPONSIVE STYLES (Mobile, Tablet & Desktop)
+   ========================================================================== */
+
+html, body {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+/* Tablet & Medium Breakpoint (< 1024px) */
+@media (max-width: 1024px) {
+  .analysis-workspace {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+}
+
+/* Mobile Header & Tablet Breakpoint (< 768px) */
+@media (max-width: 768px) {
+  .navbar {
+    padding: 0.75rem 1rem;
+    position: sticky;
+  }
+
+  .nav-container {
+    width: 100%;
+  }
+
+  .nav-toggle {
+    display: flex;
+  }
+
+  .nav-links {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    width: 100%;
+    box-sizing: border-box;
+    background-color: rgba(18, 21, 28, 0.98);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border-color);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
+    flex-direction: column;
+    align-items: stretch;
+    padding: 1rem 1.25rem 1.5rem;
+    gap: 0.5rem;
+    z-index: 1001;
+    animation: navSlideDown 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .nav-links.nav-open {
+    display: flex;
+  }
+
+  .nav-links li {
+    width: 100%;
+  }
+
+  .nav-link {
+    display: flex;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    font-size: 1.05rem;
+    border-radius: var(--radius-md);
+    width: 100%;
+  }
+
+  .status-badge {
+    margin-top: 0.5rem;
+    width: 100%;
+    justify-content: center;
+    padding: 0.55rem 1rem;
+    font-size: 0.85rem;
+  }
+
+  .main-content {
+    padding: 1.25rem 1rem 3rem;
+  }
+
+  .options-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 1.5rem;
+  }
+
+  .games-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+    gap: 1rem;
+  }
+
+  .hero-section {
+    padding: 2.2rem 0.75rem 2.5rem;
+  }
+
+  .hero-title {
+    font-size: clamp(1.9rem, 6.5vw, 2.8rem);
+  }
+
+  .hero-subtitle {
+    font-size: 1.05rem;
+    margin-bottom: 2rem;
+  }
+
+  .stockfish-banner {
+    padding: 0.75rem 1rem;
+    font-size: 0.9rem;
+  }
+}
+
+@keyframes navSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Small Screens & Mobile Phones (< 600px) */
+@media (max-width: 600px) {
+  .board-container {
+    padding: 0.85rem 0.6rem;
+    gap: 0.6rem;
+    border-radius: var(--radius-lg);
+  }
+
+  .eval-bar-wrapper {
+    width: 22px;
+  }
+
+  .eval-bar-text {
+    font-size: 0.68rem;
+  }
+
+  .board-controls {
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.65rem 0.5rem;
+  }
+
+  .move-indicator {
+    order: 1;
+    width: 100%;
+    text-align: center;
+    font-size: 0.92rem;
+  }
+
+  .control-btn-group {
+    order: 2;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    gap: 0.35rem;
+  }
+
+  .control-btn-group .btn-icon {
+    flex: 1;
+    max-width: 48px;
+    min-width: 38px;
+    height: 42px;
+  }
+
+  .accuracy-showcase {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  .accuracy-card {
+    padding: 1.5rem 1.2rem;
+  }
+
+  .accuracy-score {
+    font-size: clamp(2.6rem, 10vw, 3.8rem);
+  }
+
+  .chart-wrapper {
+    padding: 1.25rem 0.85rem;
+  }
+
+  .report-header h1 {
+    font-size: 1.7rem;
+  }
+
+  .report-header .btn {
+    font-size: 0.85rem;
+    padding: 0.55rem 1rem;
+  }
+}
+
+/* Extra Small Mobile (< 480px) */
+@media (max-width: 480px) {
+  .main-content {
+    padding: 1rem 0.75rem 2.5rem;
+  }
+
+  .brand-logo {
+    font-size: 1.15rem;
+    gap: 0.6rem;
+  }
+
+  .brand-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .brand-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .options-grid {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  .option-card {
+    padding: 1.35rem 1.1rem;
+    border-radius: var(--radius-lg);
+  }
+
+  .dropzone {
+    padding: 1.5rem 1rem;
+  }
+
+  .upload-actions {
+    flex-direction: column !important;
+    gap: 0.6rem !important;
+  }
+
+  .upload-actions .btn {
+    width: 100% !important;
+  }
+
+  .games-grid {
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+  }
+
+  .game-card {
+    padding: 1.1rem;
+  }
+
+  .player-info-card {
+    flex-direction: column;
+    text-align: center;
+    gap: 0.75rem;
+    padding: 1rem;
+  }
+
+  .player-avatar {
+    width: 48px;
+    height: 48px;
+  }
+
+  .player-label {
+    min-width: 0;
+    max-width: 65%;
+  }
+
+  .player-label span:not(.color-dot) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .board-container {
+    padding: 0.6rem 0.45rem;
+    gap: 0.45rem;
+  }
+
+  .eval-bar-wrapper {
+    width: 20px;
+  }
+
+  .move-insight-card {
+    padding: 1rem 0.9rem;
+  }
+
+  .insight-header {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .move-history-card {
+    padding: 1rem 0.85rem;
+    max-height: 300px;
+  }
+
+  .move-row {
+    grid-template-columns: 32px 1fr 1fr;
+    padding: 0.35rem 0.3rem;
+    font-size: 0.85rem;
+  }
+
+  .moment-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    padding: 0.9rem;
+  }
+
+  .moment-card > div:last-child {
+    text-align: left !important;
+    min-width: unset !important;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    padding-top: 0.5rem;
+    width: 100%;
+  }
+
+  .modal-overlay {
+    padding: 0.75rem;
+  }
+
+  .modal-content {
+    padding: 1.35rem 1rem;
+    border-radius: var(--radius-lg);
+  }
+
+  .btn {
+    padding: 0.65rem 1.1rem;
+    font-size: 0.9rem;
+  }
+}
+
+/* Tiny Mobile Phones down to 320px (< 360px) */
+@media (max-width: 360px) {
+  .navbar {
+    padding: 0.6rem 0.75rem;
+  }
+
+  .brand-text {
+    font-size: 1.05rem;
+  }
+
+  .main-content {
+    padding: 0.75rem 0.5rem 2rem;
+  }
+
+  .board-container {
+    padding: 0.4rem 0.3rem;
+    gap: 0.35rem;
+  }
+
+  .eval-bar-wrapper {
+    width: 18px;
+  }
+
+  .eval-bar-text {
+    font-size: 0.62rem;
+  }
+
+  .control-btn-group .btn-icon {
+    height: 38px;
+    min-width: 34px;
+  }
+
+  .hero-title {
+    font-size: 1.65rem;
+  }
+
+  .option-card {
+    padding: 1.1rem 0.85rem;
+  }
+
+  .option-title {
+    font-size: 1.2rem;
+  }
+
+  .accuracy-score {
+    font-size: 2.5rem;
+  }
 }
 

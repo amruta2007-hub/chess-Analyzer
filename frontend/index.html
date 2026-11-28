@@ -30,7 +30,14 @@
         <div class="brand-text">Chess<span>Analyzer</span></div>
       </a>
 
-      <ul class="nav-links">
+      <!-- Mobile Hamburger Toggle Button -->
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation menu" aria-expanded="false">
+        <span class="hamburger-bar"></span>
+        <span class="hamburger-bar"></span>
+        <span class="hamburger-bar"></span>
+      </button>
+
+      <ul class="nav-links" id="navLinks">
         <li><a href="index.html" class="nav-link active">Home</a></li>
         <li><a href="analysis.html" class="nav-link">Analyze</a></li>
         <li><a href="games.html" class="nav-link">My Games</a></li>
@@ -153,7 +160,7 @@
             <div class="dropzone-hint">or click to browse from your computer (max 5MB)</div>
           </div>
 
-          <div style="display: flex; gap: 0.75rem;">
+          <div class="upload-actions" style="display: flex; gap: 0.75rem;">
             <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="document.getElementById('pgnFileInput').click()">
               Browse Files
             </button>

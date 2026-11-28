@@ -1,25 +1,36 @@
 /**
- * Chess Analyzer - Game Report & Chart Visualization Module
+ * Chess Analyzer - Game Report & Chart Visualization Module (Decoupled Frontend)
  */
 
-document.addEventListener('DOMContentLoaded', () => {
-  renderReportView();
-});
+function autoInitReport() {
+  if (document.getElementById('overallAccuracyWhite') || document.querySelector('.report-container')) {
+    renderReportView();
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', autoInitReport);
+} else {
+  autoInitReport();
+}
 
 let evalChartInstance = null;
 
 function renderReportView() {
   const rawReport = sessionStorage.getItem('full_analysis_report');
   if (!rawReport) {
-    document.querySelector('.report-container').innerHTML = `
-      <div class="card" style="text-align: center; padding: 4rem 2rem;">
-        <h3>No Analysis Report Found</h3>
-        <p style="color: var(--text-muted); margin: 0.75rem 0 1.5rem;">
-          Please select and analyze a game first to view the complete performance report.
-        </p>
-        <a href="/analysis" class="btn btn-primary">Go to Analysis Workspace</a>
-      </div>
-    `;
+    const container = document.querySelector('.report-container');
+    if (container) {
+      container.innerHTML = `
+        <div class="card" style="text-align: center; padding: 4rem 2rem;">
+          <h3>No Analysis Report Found</h3>
+          <p style="color: var(--text-muted); margin: 0.75rem 0 1.5rem;">
+            Please select and analyze a game first to view the complete performance report.
+          </p>
+          <a href="#" onclick="ChessConfig.navigateTo('analysis'); return false;" class="btn btn-primary">Go to Analysis Workspace</a>
+        </div>
+      `;
+    }
     return;
   }
 
@@ -34,15 +45,24 @@ function renderReportView() {
   const whiteElo = headers['WhiteElo'] ? `(${headers['WhiteElo']})` : '';
   const blackElo = headers['BlackElo'] ? `(${headers['BlackElo']})` : '';
 
-  document.getElementById('reportWhiteUser').textContent = `${whiteUser} ${whiteElo}`;
-  document.getElementById('reportBlackUser').textContent = `${blackUser} ${blackElo}`;
-  document.getElementById('reportSubHeader').textContent = `${headers['Event'] || 'Match'} • ${headers['Date'] || ''} • Result: ${headers['Result'] || '*'}`;
+  const whiteEl = document.getElementById('reportWhiteUser');
+  const blackEl = document.getElementById('reportBlackUser');
+  const subEl = document.getElementById('reportSubHeader');
+
+  if (whiteEl) whiteEl.textContent = `${whiteUser} ${whiteElo}`;
+  if (blackEl) blackEl.textContent = `${blackUser} ${blackElo}`;
+  if (subEl) subEl.textContent = `${headers['Event'] || 'Match'} • ${headers['Date'] || ''} • Result: ${headers['Result'] || '*'}`;
 
   // Populate Accuracies & ACPL
-  document.getElementById('reportWhiteAcc').textContent = `${report.white_accuracy || 0}%`;
-  document.getElementById('reportBlackAcc').textContent = `${report.black_accuracy || 0}%`;
-  document.getElementById('reportWhiteAcpl').textContent = `${report.acpl_white || 0}`;
-  document.getElementById('reportBlackAcpl').textContent = `${report.acpl_black || 0}`;
+  const wAccEl = document.getElementById('reportWhiteAcc');
+  const bAccEl = document.getElementById('reportBlackAcc');
+  const wAcplEl = document.getElementById('reportWhiteAcpl');
+  const bAcplEl = document.getElementById('reportBlackAcpl');
+
+  if (wAccEl) wAccEl.textContent = `${report.white_accuracy || 0}%`;
+  if (bAccEl) bAccEl.textContent = `${report.black_accuracy || 0}%`;
+  if (wAcplEl) wAcplEl.textContent = `${report.acpl_white || 0}`;
+  if (bAcplEl) bAcplEl.textContent = `${report.acpl_black || 0}`;
 
   // Render Evaluation Chart
   renderEvaluationChart(evalHistory);
@@ -64,7 +84,6 @@ function renderEvaluationChart(evalHistory) {
   const labels = evalHistory.map(h => h.label);
   const scores = evalHistory.map(h => h.capped_score);
   
-  // Custom point background color depending on move classification
   const pointColors = evalHistory.map(h => {
     const cls = (h.classification || '').toLowerCase();
     if (cls === 'blunder') return '#ef4444';
@@ -82,8 +101,6 @@ function renderEvaluationChart(evalHistory) {
   });
 
   const ctx = canvas.getContext('2d');
-  
-  // Create gradient fill for chart
   const gradient = ctx.createLinearGradient(0, 0, 0, 320);
   gradient.addColorStop(0, 'rgba(16, 185, 129, 0.3)');
   gradient.addColorStop(0.5, 'rgba(16, 185, 129, 0.05)');
